@@ -1,0 +1,44 @@
+name: Publish game website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Prepare game build
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          if [ -f dist/index.html ]; then
+            cp -a dist/. "$RUNNER_TEMP/site/"
+          elif [ -f index.html ]; then
+            tar --exclude=./.git --exclude=./.github --exclude='./web-build.zip.part-*' --exclude=./README.md -cf - . | tar -xf - -C "$RUNNER_TEMP/site"
+          else
+            cat web-build.zip.part-* > "$RUNNER_TEMP/web-build.zip"
+            unzip -tq "$RUNNER_TEMP/web-build.zip"
+            unzip -q "$RUNNER_TEMP/web-build.zip" -d "$RUNNER_TEMP/site"
+          fi
+          test -f "$RUNNER_TEMP/site/index.html"
+          touch "$RUNNER_TEMP/site/.nojekyll"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - uses: actions/deploy-pages@v4
+        id: deployment
