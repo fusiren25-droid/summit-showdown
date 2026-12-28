@@ -1,8 +1,13 @@
 name: Publish game website
 
 on:
+  release:
+    types: [published]
   push:
     branches: [main]
+    paths-ignore:
+      - '.github/**'
+      - 'README.md'
   workflow_dispatch:
 
 permissions:
@@ -24,16 +29,26 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - name: Prepare game build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          mkdir -p "$RUNNER_TEMP/site"
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/site" "$RUNNER_TEMP/build"
           if [ -f dist/index.html ]; then
             cp -a dist/. "$RUNNER_TEMP/site/"
           elif [ -f index.html ]; then
-            tar --exclude=./.git --exclude=./.github --exclude='./web-build.zip.part-*' --exclude=./README.md -cf - . | tar -xf - -C "$RUNNER_TEMP/site"
+            tar --exclude=./.git --exclude=./.github --exclude=./README.md -cf - . | tar -xf - -C "$RUNNER_TEMP/site"
           else
-            cat web-build.zip.part-* > "$RUNNER_TEMP/web-build.zip"
-            unzip -tq "$RUNNER_TEMP/web-build.zip"
-            unzip -q "$RUNNER_TEMP/web-build.zip" -d "$RUNNER_TEMP/site"
+            if [ -n "$RELEASE_TAG" ]; then
+              gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern 'summit-web-v*.zip' --dir "$RUNNER_TEMP/build"
+            else
+              gh release download --repo "$GITHUB_REPOSITORY" --pattern 'summit-web-v*.zip' --dir "$RUNNER_TEMP/build"
+            fi
+            files=("$RUNNER_TEMP"/build/summit-web-v*.zip)
+            test "${#files[@]}" -eq 1
+            unzip -tq "${files[0]}"
+            unzip -q "${files[0]}" -d "$RUNNER_TEMP/site"
           fi
           test -f "$RUNNER_TEMP/site/index.html"
           touch "$RUNNER_TEMP/site/.nojekyll"
