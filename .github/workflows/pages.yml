@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -55,5 +56,22 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/site
+      - name: Wait for Pages artifact to be indexed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' 2>/dev/null || true)
+            if [ -n "$artifact_id" ]; then
+              echo "Pages artifact indexed: $artifact_id"
+              sleep 3
+              exit 0
+            fi
+            echo "Waiting for artifact metadata (attempt $attempt/18)"
+            sleep 5
+          done
+          echo "::error::Uploaded Pages artifact was not indexed in time."
+          exit 1
       - uses: actions/deploy-pages@v4
         id: deployment
