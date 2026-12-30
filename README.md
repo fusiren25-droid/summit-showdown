@@ -1,6 +1,8 @@
 # 议会风云 · SUMMIT SHOWDOWN
 
-正式版 V65。
+正式版 V69.20（Codex 正式站完整同步）。
+
+[下载最新完整运行包](https://github.com/fusiren25-droid/summit-showdown/releases/tag/v69.20)；旧版本保留在 Releases。
 
 游戏网址：https://fusiren25-droid.github.io/summit-showdown/
 
