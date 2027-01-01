@@ -1,11 +1,11 @@
 # 议会风云 · SUMMIT SHOWDOWN
 
-正式版 1.0.4（与确认的 Codex 正式站及独立试玩版本完整同步；1699 个运行文件逐项 SHA-256 验证）。
+正式版 1.0.5（与确认的 Codex 正式站及独立试玩版本完整同步；江泽民两套形态施法体型校准；1699 个运行文件逐项 SHA-256 验证）。
 
-- [下载最新完整运行包 1.0.4](https://github.com/fusiren25-droid/summit-showdown/releases/tag/v1.0.4)
+- [下载最新完整运行包 1.0.5](https://github.com/fusiren25-droid/summit-showdown/releases/tag/v1.0.5)
 - [打开游戏](https://fusiren25-droid.github.io/summit-showdown/)
-- [本次完整校验与部署记录](https://github.com/fusiren25-droid/summit-showdown/actions/runs/53060947819)
-- ZIP SHA-256: `6f54631b44e0c5852fd17d00ab102dabce661fa6c68298f0b8dc48d20385bc32`
+- [本次完整校验与部署记录](https://github.com/fusiren25-droid/summit-showdown/actions/runs/53120415771)
+- ZIP SHA-256: `37fc737de5b83a82bb3b232e5db54243b60666295617ed05a514159099f1dd47`
 
 历史版本（含 [V69.23](https://github.com/fusiren25-droid/summit-showdown/releases/tag/v69.23)）保留在 [Releases](https://github.com/fusiren25-droid/summit-showdown/releases)。
 
