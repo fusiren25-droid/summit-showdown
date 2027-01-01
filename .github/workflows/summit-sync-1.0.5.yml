@@ -1,0 +1,75 @@
+name: Publish approved game snapshot 1.0.5
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/summit-sync-1.0.5.yml'
+      - '.github/summit-sync/1.0.5.patch.gz'
+      - '.github/summit-sync/verify-1.0.5.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Reconstruct and verify the pinned approved runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/base"
+          gh release download v1.0.4 --repo "$GITHUB_REPOSITORY" --pattern summit-web-v1.0.4.zip --dir "$RUNNER_TEMP/base"
+          python .github/summit-sync/verify-1.0.5.py "$RUNNER_TEMP/base/summit-web-v1.0.4.zip" .github/summit-sync/1.0.4.json .github/summit-sync/1.0.5.patch.gz "$RUNNER_TEMP/site" "$RUNNER_TEMP/summit-web-v1.0.5.zip"
+      - name: Save the complete standard release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/summit-web-v1.0.5.zip"
+          digest=$(sha256sum "$zip" | awk '{print $1}')
+          if gh release view v1.0.5 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            mkdir "$RUNNER_TEMP/previous"
+            gh release download v1.0.5 --repo "$GITHUB_REPOSITORY" --pattern 'summit-web-v1.0.5.zip' --dir "$RUNNER_TEMP/previous"
+            test "$(sha256sum "$RUNNER_TEMP/previous/summit-web-v1.0.5.zip" | awk '{print $1}')" = "$digest"
+          else
+            gh release create v1.0.5 "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title 'SUMMIT SHOWDOWN 1.0.5' --notes "江泽民两套形态施法体型校准。完整正式运行包，1699 文件逐一 SHA-256 验证。ZIP SHA-256: $digest"
+          fi
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+      - name: Wait for Pages artifact to be indexed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 18); do
+            artifact_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id' 2>/dev/null || true)
+            if [ -n "$artifact_id" ]; then
+              echo "Pages artifact indexed: $artifact_id"
+              sleep 3
+              exit 0
+            fi
+            echo "Waiting for artifact metadata (attempt $attempt/18)"
+            sleep 5
+          done
+          echo "::error::Uploaded Pages artifact was not indexed in time."
+          exit 1
+      - uses: actions/deploy-pages@v4
+        id: deployment
